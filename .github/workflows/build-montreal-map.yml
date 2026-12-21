@@ -109,7 +109,7 @@ jobs:
       - name: Publish PMTiles archive as a GitHub Release asset
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ca-montreal-metro-${{ inputs.source_date }}-z${{ inputs.max_zoom }}
+          RELEASE_TAG: ca-montreal-metro-${{ inputs.source_date || '20261220' }}-z${{ inputs.max_zoom || '15' }}
         run: |
           set -euo pipefail
           gh release create "$RELEASE_TAG" /tmp/ca-montreal-metro.pmtiles \
