@@ -1,0 +1,142 @@
+name: Build Montréal offline map
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_date:
+        description: Protomaps daily build date (YYYYMMDD)
+        required: true
+        default: "20261220"
+        type: string
+      max_zoom:
+        description: Highest zoom included in the regional package
+        required: true
+        default: "15"
+        type: choice
+        options:
+          - "13"
+          - "14"
+          - "15"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-montreal-offline-map
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SOURCE_DATE: ${{ inputs.source_date }}
+      MAX_ZOOM: ${{ inputs.max_zoom }}
+    steps:
+      - name: Check out data repository
+        uses: actions/checkout@v4
+
+      - name: Validate build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_DATE" =~ ^[0-9]{8}$ ]] || { echo "source_date must be YYYYMMDD"; exit 1; }
+          [[ "$(date -u -d "$SOURCE_DATE" +%Y%m%d)" == "$SOURCE_DATE" ]] || { echo "Invalid calendar date"; exit 1; }
+          [[ "$MAX_ZOOM" == "13" || "$MAX_ZOOM" == "14" || "$MAX_ZOOM" == "15" ]] || { echo "Unsupported max zoom"; exit 1; }
+
+      - name: Download and verify official Montréal CMA boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p maps/regions
+          curl --fail --location --retry 3 --get \
+            "https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Digital_boundary_files/MapServer/6/query" \
+            --data-urlencode "where=CMAUID='462'" \
+            --data-urlencode "outFields=CMAUID,CMANAME,CMAPUID,DGUID" \
+            --data-urlencode "returnGeometry=true" \
+            --data-urlencode "outSR=4326" \
+            --data-urlencode "f=geojson" \
+            --output maps/regions/ca-montreal-cma-2021.geojson
+          jq -e '
+            .type == "FeatureCollection" and
+            (.features | length == 1) and
+            (.features[0].properties.CMAUID == "462") and
+            (.features[0].properties.CMANAME == "Montréal") and
+            (.features[0].geometry.type == "Polygon" or .features[0].geometry.type == "MultiPolygon")
+          ' maps/regions/ca-montreal-cma-2021.geojson >/dev/null
+          echo "Official Montréal CMA boundary validated."
+
+      - name: Install pinned PMTiles CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz \
+            --output /tmp/go-pmtiles.tar.gz
+          mkdir -p /tmp/go-pmtiles
+          tar -xzf /tmp/go-pmtiles.tar.gz -C /tmp/go-pmtiles
+          install /tmp/go-pmtiles/pmtiles /usr/local/bin/pmtiles
+          pmtiles version
+
+      - name: Extract and verify regional PMTiles archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_URL="https://build.protomaps.com/${SOURCE_DATE}.pmtiles"
+          pmtiles extract "$SOURCE_URL" /tmp/ca-montreal-metro.pmtiles \
+            --region="maps/regions/ca-montreal-cma-2021.geojson" \
+            --maxzoom="$MAX_ZOOM" \
+            --download-threads=8
+          pmtiles verify /tmp/ca-montreal-metro.pmtiles
+
+      - name: Generate app-compatible package metadata
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ inputs.source_date }}-z${{ inputs.max_zoom }}
+          DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/download/ca-montreal-metro-${{ inputs.source_date }}-z${{ inputs.max_zoom }}/ca-montreal-metro.pmtiles
+        run: |
+          set -euo pipefail
+          node scripts/create-package-entry.cjs \
+            maps/regions/ca-montreal-cma-2021.geojson \
+            /tmp/ca-montreal-metro.pmtiles \
+            /tmp/ca-montreal-package-entry.json
+
+      - name: Publish PMTiles archive as a GitHub Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ca-montreal-metro-${{ inputs.source_date }}-z${{ inputs.max_zoom }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" /tmp/ca-montreal-metro.pmtiles \
+            --title "Montréal offline map ${{ inputs.source_date }} (zoom ${{ inputs.max_zoom }})" \
+            --notes "Regional PMTiles v3 package built from the Protomaps daily basemap dated ${{ inputs.source_date }} and the official Statistics Canada 2021 Montréal CMA boundary (CMAUID 462). See repository README for data sources and licences."
+
+      - name: Update public app catalogue
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const cataloguePath = 'catalogue.json';
+          const catalogue = JSON.parse(fs.readFileSync(cataloguePath, 'utf8'));
+          const entry = JSON.parse(fs.readFileSync('/tmp/ca-montreal-package-entry.json', 'utf8'));
+          catalogue.packages = catalogue.packages.filter(item => item.id !== entry.id);
+          catalogue.packages.push(entry);
+          catalogue.generatedAt = new Date().toISOString();
+          fs.writeFileSync(cataloguePath, JSON.stringify(catalogue, null, 2) + '\n');
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogue.json maps/regions/ca-montreal-cma-2021.geojson
+          git commit -m "Publish Montréal offline map catalogue entry"
+          git push
+
+      - name: Upload build metadata for audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: ca-montreal-offline-map-metadata-${{ inputs.source_date }}-z${{ inputs.max_zoom }}
+          path: |
+            /tmp/ca-montreal-package-entry.json
+            maps/regions/ca-montreal-cma-2021.geojson
+          if-no-files-found: error
+          retention-days: 30
