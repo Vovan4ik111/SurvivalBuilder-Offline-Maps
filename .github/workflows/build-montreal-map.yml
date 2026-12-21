@@ -9,7 +9,7 @@ on:
       - ".github/workflows/build-montreal-map.yml"
       - ".github/workflows/run-build.txt"
   issues:
-    types: [opened]
+    types: [opened, edited]
   workflow_dispatch:
     inputs:
       source_date:
@@ -118,6 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release delete "ca-montreal-metro--z" --yes --cleanup-tag 2>/dev/null || true
+          gh release delete "$RELEASE_TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$RELEASE_TAG" /tmp/ca-montreal-metro.pmtiles \
             --title "Montréal offline map ${{ inputs.source_date || '20261220' }} (zoom ${{ inputs.max_zoom || '15' }})" \
             --notes "Regional PMTiles v3 package built from the Protomaps daily basemap dated ${{ inputs.source_date || '20261220' }} and the official Statistics Canada 2021 Montréal CMA boundary (CMAUID 462). See repository README for data sources and licences."
