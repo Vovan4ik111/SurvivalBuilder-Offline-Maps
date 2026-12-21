@@ -109,10 +109,13 @@ jobs:
         run: |
           set -euo pipefail
           gh release delete "ca-montreal-metro--z" --yes --cleanup-tag 2>/dev/null || true
-          gh release delete "$RELEASE_TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$RELEASE_TAG" /tmp/ca-montreal-metro.pmtiles \
-            --title "Montréal offline map ${{ inputs.source_date || '20261220' }} (zoom ${{ inputs.max_zoom || '15' }})" \
-            --notes "Regional PMTiles v3 package built from the Protomaps daily basemap dated ${{ inputs.source_date || '20261220' }} and the official Statistics Canada 2021 Montréal CMA boundary (CMAUID 462). See repository README for data sources and licences."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" /tmp/ca-montreal-metro.pmtiles --clobber
+          else
+            gh release create "$RELEASE_TAG" /tmp/ca-montreal-metro.pmtiles \
+              --title "Montréal offline map ${{ inputs.source_date || '20261220' }} (zoom ${{ inputs.max_zoom || '15' }})" \
+              --notes "Regional PMTiles v3 package built from the Protomaps daily basemap dated ${{ inputs.source_date || '20261220' }} and the official Statistics Canada 2021 Montréal CMA boundary (CMAUID 462). See repository README for data sources and licences."
+          fi
 
       - name: Update public app catalogue
         shell: bash
