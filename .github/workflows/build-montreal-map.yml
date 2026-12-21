@@ -1,4 +1,5 @@
 name: Build Montréal offline map
+# Release workflow: default source date and zoom are also used for push-triggered builds.
 
 on:
   push:
