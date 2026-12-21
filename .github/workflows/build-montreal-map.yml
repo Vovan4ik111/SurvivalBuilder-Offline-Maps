@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/build-montreal-map.yml"
       - ".github/workflows/run-build.txt"
+  issues:
+    types: [opened]
   workflow_dispatch:
     inputs:
       source_date:
@@ -34,6 +36,7 @@ concurrency:
 
 jobs:
   build-and-publish:
+    if: ${{ github.event_name != 'issues' || github.event.issue.title == 'Run Montréal offline map build' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
