@@ -14,13 +14,22 @@ The application source code remains in the private `Vovan4ik111/SurvivalBuilder`
 
 The official CMA boundary is a reproducible starting point for the Montréal metropolitan package. It is not a claim that every nearby community or practical travel destination is included.
 
-## Catalogue
+## Catalogue and current pilot
 
-The app reads [catalogue.json](./catalogue.json). It intentionally starts empty. A package is added only after a successful build, archive validation, and publication.
+The app reads [catalogue.json](./catalogue.json). The initial Montréal CMA package is now published:
+
+- Package ID: `ca-montreal-metro`
+- Version: `20261220-z15`
+- Archive: 87,781,701 bytes (about 83.7 MiB)
+- Zoom range: 0–15
+- SHA-256: `b83846be7ee69788a4b5793040af1b8fe5087c5554afdf7278fe2529e9273081`
+- Release: [Download Montréal PMTiles](https://github.com/Vovan4ik111/SurvivalBuilder-Offline-Maps/releases/download/ca-montreal-metro-20261220-z15/ca-montreal-metro.pmtiles)
+
+The catalogue entry and release asset have matching size and SHA-256 metadata. The app still needs an actual Android/iOS download and airplane-mode test before this package can be considered device-verified.
 
 ## Build a regional package
 
-Use **Actions → Build Montréal offline map → Run workflow**.
+Use **Actions → Build Montréal offline map → Run workflow**. The initial pilot package is already published; subsequent runs replace the catalogue entry and release for the selected source date/zoom.
 
 The workflow:
 1. Downloads the official Statistics Canada CMA boundary as WGS84 GeoJSON and verifies that it is CMAUID `462`.
