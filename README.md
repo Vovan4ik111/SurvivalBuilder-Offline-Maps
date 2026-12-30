@@ -1,54 +1,38 @@
 # ReadyNow Offline Maps
 
-Public data repository for the ReadyNow / SurvivalBuilder offline map catalogue and downloadable regional PMTiles packages.
+Public data and package-distribution repository for ReadyNow / SurvivalBuilder offline map assets.
 
-The application source code remains in the private `Vovan4ik111/SurvivalBuilder` repository. This repository contains map data and the public catalogue only.
+The application source remains in `Vovan4ik111/SurvivalBuilder`.
 
-## First supported region
+## Product direction
 
-- **Montréal Census Metropolitan Area (CMA), Québec, Canada**
-- Boundary source: Statistics Canada, 2021 Census Digital Boundary Files, CMA layer, CMAUID `462`.
-- Boundary service: [Statistics Canada 2021 Digital Boundary Files](https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Digital_boundary_files/MapServer/6)
-- Dataset catalogue: [Statistics Canada, 2021 Census Boundary Files](https://www150.statcan.gc.ca/n1/en/catalogue/98260002)
-- Boundary licence: [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)
+Offline map downloads are selected by the user with the existing draggable rectangular area in the app. The rectangle can be positioned from the current GPS location or moved after searching for a place. This repository must not impose a city, province, country, or fixed pilot-region catalogue.
 
-The official CMA boundary is a reproducible starting point for the Montréal metropolitan package. It is not a claim that every nearby community or practical travel destination is included.
+Visual map data and routing data are different assets:
 
-## Catalogue and current pilot
+- Visual map packages allow the map to render offline.
+- Routing graph packages allow an on-device routing engine to calculate routes offline.
 
-The app reads [catalogue.json](./catalogue.json). The initial Montréal CMA package is now published:
+A visual map package must never be presented as proof of offline routing coverage.
 
-- Package ID: `ca-montreal-metro`
-- Version: `20261220-z15`
-- Archive: 87,781,701 bytes (about 83.7 MiB)
-- Zoom range: 0–15
-- SHA-256: `b83846be7ee69788a4b5793040af1b8fe5087c5554afdf7278fe2529e9273081`
-- Release: [Download Montréal PMTiles](https://github.com/Vovan4ik111/SurvivalBuilder-Offline-Maps/releases/download/ca-montreal-metro-20261220-z15/ca-montreal-metro.pmtiles)
+## Global package requirements
 
-The catalogue entry and release asset have matching size and SHA-256 metadata. The app still needs an actual Android/iOS download and airplane-mode test before this package can be considered device-verified.
+Any future downloadable package must be generated from the selected geographic bounds (with an appropriate routing buffer), be versioned, and include:
 
-## Build a regional package
+- geographic coverage and bounds;
+- data source, licence and attribution;
+- package format and compatible engine/version;
+- archive size and SHA-256 checksum;
+- generation timestamp and source-data timestamp.
 
-Use **Actions → Build Montréal offline map → Run workflow**. The initial pilot package is already published; subsequent runs replace the catalogue entry and release for the selected source date/zoom.
+The package pipeline must support arbitrary supported geographic bounds worldwide rather than a hard-coded city or region. Do not publish a regional package until the global generation and validation pipeline is defined.
 
-The workflow:
-1. Downloads the official Statistics Canada CMA boundary as WGS84 GeoJSON and verifies that it is CMAUID `462`.
-2. Extracts the selected Protomaps daily basemap into a regional PMTiles v3 archive.
-3. Verifies the archive, computes its SHA-256 and generates app-compatible package metadata.
-4. Publishes the archive as a GitHub Release asset and updates `catalogue.json`.
+## Current catalogue
 
-No Cloudflare R2 bucket, paid hosting, API key, or paid service is required.
+`catalogue.json` intentionally contains no regional pilot packages. It is not evidence that arbitrary-area offline routing is already implemented.
 
-## Data licensing and attribution
+## Constraints
 
-- Basemap: © OpenStreetMap contributors; Protomaps. OpenStreetMap-derived data is distributed under the Open Database License (ODbL). See [OpenStreetMap Copyright and License](https://www.openstreetmap.org/copyright) and [Protomaps](https://protomaps.com/).
-- Montréal boundary: Statistics Canada, 2021 Census Digital Boundary Files, under the Open Government Licence – Canada.
-- The generated catalogue records the source and attribution for each package.
+Do not require a paid API, paid server, account, or always-on backend for the first release. Any proposed static distribution or public data source must be checked against its licence, usage limits, reliability and realistic download sizes before adoption.
 
-Do not remove attribution from the app or redistributed data.
-
-## Delivery limitations
-
-GitHub Releases are used as a no-cost public distribution starting point, not as a guaranteed unlimited-bandwidth CDN. Large downloads can be subject to GitHub limits or policy changes. Before treating this as production infrastructure, verify a real package download on the target Android/iOS build and monitor download reliability.
-
-The app downloads a package as a file and then uses it locally. It does not stream PMTiles from GitHub while rendering the map.
+Preserve the app's existing rectangle-based area-selection UX. Do not add a second area-selection flow or duplicate GPS/search functionality.
