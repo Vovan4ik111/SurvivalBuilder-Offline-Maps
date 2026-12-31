@@ -70,6 +70,8 @@ def main() -> int:
                         help="Explicit routing safety buffer in kilometres; must be validated by tests.")
     parser.add_argument("--graph-build-id", required=True,
                         help="Immutable ID shared by every package extracted from this master graph.")
+    parser.add_argument("--valhalla-version", required=True,
+                        help="Exact Valhalla core version used by both the builder and mobile runtime.")
     parser.add_argument("--output", required=True, type=Path, help="Output Valhalla .tar extract.")
     parser.add_argument("--manifest", type=Path,
                         help="Manifest path (default: OUTPUT.manifest.json).")
@@ -81,6 +83,8 @@ def main() -> int:
         parser.error("--buffer-km must be greater than 0 and no more than 1000.")
     if not args.graph_build_id.strip():
         parser.error("--graph-build-id cannot be empty.")
+    if not args.valhalla_version.strip():
+        parser.error("--valhalla-version cannot be empty.")
     if not args.config.is_file():
         parser.error(f"Config file does not exist: {args.config}")
 
@@ -110,6 +114,7 @@ def main() -> int:
 
     plan = {
         "sourceGraphBuildId": args.graph_build_id,
+        "valhallaVersion": args.valhalla_version,
         "requestedBounds": args.bounds,
         "routingBounds": graph_bounds,
         "bufferKm": args.buffer_km,
@@ -150,6 +155,7 @@ def main() -> int:
         "engine": "valhalla",
         "format": "valhalla-tile-extract-tar",
         "graphBuildId": args.graph_build_id,
+        "valhallaVersion": args.valhalla_version,
         "requestedBounds": args.bounds,
         "routingBounds": graph_bounds,
         "bufferKm": args.buffer_km,
