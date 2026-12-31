@@ -35,9 +35,9 @@ def parse_bounds(value: str) -> dict[str, float]:
 
 def expand_bounds(bounds: dict[str, float], buffer_km: float) -> dict[str, float]:
     """Expand by an approximate metric buffer; reject polar/antimeridian overflow."""
-    mid_lat = (bounds["south"] + bounds["north"]) / 2
+    max_abs_lat = max(abs(bounds["south"]), abs(bounds["north"]))
     lat_delta = buffer_km / 110.574
-    cos_lat = math.cos(math.radians(mid_lat))
+    cos_lat = math.cos(math.radians(max_abs_lat))
     if abs(cos_lat) < 0.05:
         raise ValueError("A metric longitude buffer is unstable near the poles.")
     lon_delta = buffer_km / (111.320 * abs(cos_lat))
@@ -100,7 +100,7 @@ def main() -> int:
     output = args.output.resolve()
     if source_tar and source_tar.is_file() and output == source_tar.resolve():
         parser.error("Output must not overwrite the master graph extract.")
-    if source_dir and source_dir.is_dir() and output.parent == source_dir.resolve():
+    if source_dir and source_dir.is_dir() and source_dir.resolve() in output.parents:
         parser.error("Output must be outside the master graph directory.")
 
     try:
