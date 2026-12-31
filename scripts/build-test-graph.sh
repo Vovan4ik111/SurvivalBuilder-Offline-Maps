@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 
-: "\${BOUNDS:?Set BOUNDS as west,south,east,north}"
-: "\${BUFFER_KM:=5}"
-: "\${GRAPH_BUILD_ID:=andorra-test-20261230-valhalla-3.9.1}"
-: "\${VALHALLA_VERSION:=3.9.1}"
+: "${BOUNDS:?Set BOUNDS as west,south,east,north}"
+: "${BUFFER_KM:=5}"
+: "${GRAPH_BUILD_ID:=andorra-test-20261230-valhalla-3.9.1}"
+: "${VALHALLA_VERSION:=3.9.1}"
 
 PBF=/data/andorra-latest.osm.pbf
 MASTER=/data/master-graph
