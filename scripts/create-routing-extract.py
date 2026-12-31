@@ -13,6 +13,7 @@ import json
 import math
 import subprocess
 import tarfile
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -94,17 +95,17 @@ def main() -> int:
         parser.error(f"Cannot read Valhalla config: {exc}")
 
     mjolnir = config.get("mjolnir", {})
-    source_tar = Path(mjolnir.get("tile_extract", "")) if mjolnir.get("tile_extract") else None
-    source_dir = Path(mjolnir.get("tile_dir", "")) if mjolnir.get("tile_dir") else None
-    if not isinstance(mjolnir.get("tile_extract"), str) or not mjolnir["tile_extract"].strip():
-        parser.error("Config must define mjolnir.tile_extract (the output path expected by Valhalla).")
-    if not ((source_tar and source_tar.is_file()) or (source_dir and source_dir.is_dir())):
-        parser.error("Config must point to an existing master mjolnir.tile_extract or mjolnir.tile_dir.")
+    source_tar = Path(mjolnir["tile_extract"]) if isinstance(mjolnir.get("tile_extract"), str) and mjolnir["tile_extract"].strip() else None
+    source_dir = Path(mjolnir["tile_dir"]) if isinstance(mjolnir.get("tile_dir"), str) and mjolnir["tile_dir"].strip() else None
+    use_source_tar = bool(source_tar and source_tar.is_file())
+    use_source_dir = bool(source_dir and source_dir.is_dir())
+    if not use_source_tar and not use_source_dir:
+        parser.error("Config must point to an existing master mjolnir.tile_extract TAR or mjolnir.tile_dir directory.")
 
     output = args.output.resolve()
-    if source_tar and source_tar.is_file() and output == source_tar.resolve():
+    if use_source_tar and output == source_tar.resolve():
         parser.error("Output must not overwrite the master graph extract.")
-    if source_dir and source_dir.is_dir() and source_dir.resolve() in output.parents:
+    if use_source_dir and (output == source_dir.resolve() or source_dir.resolve() in output.parents):
         parser.error("Output must be outside the master graph directory.")
 
     try:
@@ -128,14 +129,36 @@ def main() -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     command = [
         "valhalla_build_extract",
-        "--config", str(args.config.resolve()),
-        "--extract-tar", str(output),
         "--bbox",
         ",".join(str(graph_bounds[key]) for key in ("west", "south", "east", "north")),
         "--overwrite",
         "-v",
     ]
-    subprocess.run(command, check=True)
+    temp_config_path = None
+    try:
+        if use_source_tar:
+            # With --extract-tar, Valhalla reads the existing TAR from mjolnir.tile_extract.
+            command.extend(["--config", str(args.config.resolve()), "--extract-tar", str(output)])
+        else:
+            # Without --extract-tar, Valhalla reads mjolnir.tile_dir and writes to mjolnir.tile_extract.
+            # Use a temporary config so the user's master config is never modified.
+            extract_config = json.loads(json.dumps(config))
+            extract_config.setdefault("mjolnir", {})["tile_extract"] = str(output)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                suffix=".json",
+                prefix=".valhalla-extract-",
+                dir=args.config.resolve().parent,
+                delete=False,
+            ) as temp_config:
+                json.dump(extract_config, temp_config)
+                temp_config_path = Path(temp_config.name)
+            command.extend(["--config", str(temp_config_path)])
+        subprocess.run(command, check=True)
+    finally:
+        if temp_config_path and temp_config_path.exists():
+            temp_config_path.unlink()
 
     if not output.is_file() or output.stat().st_size == 0:
         raise RuntimeError("Valhalla did not create a non-empty tile extract.")
