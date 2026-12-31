@@ -15,9 +15,44 @@ Visual map data and routing data are different assets:
 
 A visual map package must never be presented as proof of offline routing coverage.
 
+## Routing graph extraction prototype
+
+`scripts/create-routing-extract.py` is the first packaging prototype. It takes the user's WGS84 rectangle, expands it by an explicitly supplied buffer, and calls Valhalla's own `valhalla_build_extract` against an already-built master graph. The result is a native Valhalla tile-extract TAR plus a JSON manifest containing the exact bounds, graph-build ID, tile list, byte size and SHA-256 checksum.
+
+Example:
+
+```bash
+python3 scripts/create-routing-extract.py \
+  --config /data/valhalla/valhalla.json \
+  --bounds -73.9,45.4,-73.4,45.8 \
+  --buffer-km 20 \
+  --graph-build-id osm-2026-12-30-valhalla-build-1 \
+  --output /data/packages/test-routing.tar
+```
+
+Validate the arguments and computed bounds without invoking Valhalla:
+
+```bash
+python3 scripts/create-routing-extract.py \
+  --config /data/valhalla/valhalla.json \
+  --bounds -73.9,45.4,-73.4,45.8 \
+  --buffer-km 20 \
+  --graph-build-id osm-2026-12-30-valhalla-build-1 \
+  --output /data/packages/test-routing.tar \
+  --dry-run
+```
+
+Requirements and limitations:
+
+- The config must point to an existing master `mjolnir.tile_dir` or `mjolnir.tile_extract`, built from OSM data with Valhalla.
+- Every extract intended to be combined must come from the same immutable graph build. Do not mix tiles from different builds.
+- The buffer is currently an explicit test parameter, not a proven guarantee for every route. Its safe value must be established by route tests, especially near package edges.
+- The script packages graph tiles only. It does not build the master graph, host/download packages, install them in the app, or prove mobile routing.
+- This prototype extracts tiles whose tile bounds intersect the expanded rectangle. The application must still validate endpoint coverage and route behavior before declaring an area offline-routing-ready.
+
 ## Global package requirements
 
-Any future downloadable package must be generated from the selected geographic bounds (with an appropriate routing buffer), be versioned, and include:
+Any future downloadable package must be generated from the selected geographic bounds (with a validated routing buffer), be versioned, and include:
 
 - geographic coverage and bounds;
 - data source, licence and attribution;
