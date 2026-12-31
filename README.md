@@ -24,7 +24,7 @@ Example:
 ```bash
 python3 scripts/create-routing-extract.py \
   --config /data/valhalla/valhalla.json \
-  --bounds=-73.9,45.4,-73.4,45.8 \
+  --bounds=10.0,45.0,10.5,45.5 \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
   --output /data/packages/test-routing.tar
@@ -35,7 +35,7 @@ Validate the arguments and computed bounds without invoking Valhalla:
 ```bash
 python3 scripts/create-routing-extract.py \
   --config /data/valhalla/valhalla.json \
-  --bounds -73.9,45.4,-73.4,45.8 \
+  --bounds 10.0,45.0,10.5,45.5 \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
   --output /data/packages/test-routing.tar \
