@@ -92,6 +92,8 @@ def main() -> int:
     mjolnir = config.get("mjolnir", {})
     source_tar = Path(mjolnir.get("tile_extract", "")) if mjolnir.get("tile_extract") else None
     source_dir = Path(mjolnir.get("tile_dir", "")) if mjolnir.get("tile_dir") else None
+    if not isinstance(mjolnir.get("tile_extract"), str) or not mjolnir["tile_extract"].strip():
+        parser.error("Config must define mjolnir.tile_extract (the output path expected by Valhalla).")
     if not ((source_tar and source_tar.is_file()) or (source_dir and source_dir.is_dir())):
         parser.error("Config must point to an existing master mjolnir.tile_extract or mjolnir.tile_dir.")
 
@@ -126,7 +128,7 @@ def main() -> int:
         "--bbox",
         ",".join(str(graph_bounds[key]) for key in ("west", "south", "east", "north")),
         "--overwrite",
-        "--verbosity", "1",
+        "-v",
     ]
     subprocess.run(command, check=True)
 
