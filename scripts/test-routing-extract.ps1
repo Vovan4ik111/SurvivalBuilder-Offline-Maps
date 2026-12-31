@@ -32,8 +32,9 @@ $dockerArgs = @(
     "--env", "BUFFER_KM=$BufferKm",
     "--env", "GRAPH_BUILD_ID=$GraphBuildId",
     "--env", "VALHALLA_VERSION=3.9.1",
+    "--entrypoint", "sh",
     "ghcr.io/valhalla/valhalla:3.9.1",
-    "sh", "/workspace/scripts/build-test-graph.sh"
+    "/workspace/scripts/build-test-graph.sh"
 )
 Write-Host "Building master graph and extracting the selected rectangle..."
 & docker @dockerArgs
