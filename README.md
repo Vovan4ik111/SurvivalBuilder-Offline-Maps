@@ -28,6 +28,7 @@ python3 scripts/create-routing-extract.py \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
   --valhalla-version 3.9.1 \
+  --valhalla-version 3.9.1 \
   --output /data/packages/test-routing.tar
 ```
 
@@ -40,13 +41,14 @@ python3 scripts/create-routing-extract.py \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
   --valhalla-version 3.9.1 \
+  --valhalla-version 3.9.1 \
   --output /data/packages/test-routing.tar \
   --dry-run
 ```
 
 Requirements and limitations:
 
-- The config must point to an existing master `mjolnir.tile_dir` or `mjolnir.tile_extract`, built from OSM data with Valhalla.
+- The config must point to an existing master `mjolnir.tile_dir` directory or `mjolnir.tile_extract` TAR, built from OSM data with the matching Valhalla core version. When using `tile_dir`, the script writes a temporary config with the output TAR path and leaves the master config unchanged. When using an existing `tile_extract` TAR as source, it uses Valhalla's `--extract-tar` mode.
 - Every extract intended to be combined must come from the same immutable graph build. Do not mix tiles from different builds.
 - The buffer is currently an explicit test parameter, not a proven guarantee for every route. Its safe value must be established by route tests, especially near package edges.
 - The script packages graph tiles only. It does not build the master graph, host/download packages, install them in the app, or prove mobile routing.
