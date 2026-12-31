@@ -17,7 +17,7 @@ A visual map package must never be presented as proof of offline routing coverag
 
 ## Routing graph extraction prototype
 
-`scripts/create-routing-extract.py` is the first packaging prototype. It takes the user's WGS84 rectangle, expands it by an explicitly supplied buffer, and calls Valhalla's own `valhalla_build_extract` against an already-built master graph. The result is a native Valhalla tile-extract TAR plus a JSON manifest containing the exact bounds, graph-build ID, tile list, byte size and SHA-256 checksum.
+`scripts/create-routing-extract.py` is the first packaging prototype. It takes the user's WGS84 rectangle, expands it by an explicitly supplied buffer, and calls Valhalla's own `valhalla_build_extract` against an already-built master graph. The result is a native Valhalla tile-extract TAR plus a JSON manifest containing the exact bounds, graph-build ID, exact Valhalla core version, tile list, byte size and SHA-256 checksum.
 
 Example:
 
@@ -27,6 +27,7 @@ python3 scripts/create-routing-extract.py \
   --bounds=10.0,45.0,10.5,45.5 \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
+  --valhalla-version 3.9.1 \
   --output /data/packages/test-routing.tar
 ```
 
@@ -38,6 +39,7 @@ python3 scripts/create-routing-extract.py \
   --bounds 10.0,45.0,10.5,45.5 \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
+  --valhalla-version 3.9.1 \
   --output /data/packages/test-routing.tar \
   --dry-run
 ```
