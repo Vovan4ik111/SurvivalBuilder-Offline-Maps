@@ -28,7 +28,6 @@ python3 scripts/create-routing-extract.py \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
   --valhalla-version 3.9.1 \
-  --valhalla-version 3.9.1 \
   --output /data/packages/test-routing.tar
 ```
 
@@ -41,7 +40,6 @@ python3 scripts/create-routing-extract.py \
   --buffer-km 20 \
   --graph-build-id osm-2026-12-30-valhalla-build-1 \
   --valhalla-version 3.9.1 \
-  --valhalla-version 3.9.1 \
   --output /data/packages/test-routing.tar \
   --dry-run
 ```
@@ -53,6 +51,26 @@ Requirements and limitations:
 - The buffer is currently an explicit test parameter, not a proven guarantee for every route. Its safe value must be established by route tests, especially near package edges.
 - The script packages graph tiles only. It does not build the master graph, host/download packages, install them in the app, or prove mobile routing.
 - This prototype extracts tiles whose tile bounds intersect the expanded rectangle. The application must still validate endpoint coverage and route behavior before declaring an area offline-routing-ready.
+
+## Build a real test extract on Windows
+
+Prerequisites: Docker Desktop running with Linux containers and Windows PowerShell 5.1 or newer.
+
+From the cloned repository root, run:
+
+```powershell
+.\scripts\test-routing-extract.ps1
+```
+
+The helper downloads a small Andorra OSM extract, pulls the pinned `ghcr.io/valhalla/valhalla:3.9.1` image, builds a temporary master graph, and extracts the default test rectangle with a 5 km buffer. It writes the output outside the repository to `routing-test-data/routing-extract.tar` and its manifest. The test area is only a build fixture; the production design remains arbitrary global bounds.
+
+You can change the rectangle and buffer without editing the script:
+
+```powershell
+.\scripts\test-routing-extract.ps1 -Bounds "1.49,42.48,1.53,42.52" -BufferKm 5
+```
+
+This validates graph generation and bbox packaging, not yet the Android/iOS offline route. The resulting TAR must still be loaded by the native app and tested with network disabled.
 
 ## Global package requirements
 
